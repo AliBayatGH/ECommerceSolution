@@ -11,26 +11,26 @@ namespace OrderService.Controllers;
 public class OrderController : ControllerBase
 {
     private readonly IConnectionMultiplexer _redis;
-    private readonly IHttpClientFactory _httpClientFactory;
     private readonly OrderDbContext _context;
-    private readonly string _catalogServiceUrl;
+    private readonly ILogger<OrderController> _logger;
 
-    public OrderController(IConnectionMultiplexer redis, IHttpClientFactory httpClientFactory, OrderDbContext context, IConfiguration configuration)
+    public OrderController(IConnectionMultiplexer redis, OrderDbContext context, ILogger<OrderController> logger)
     {
         _redis = redis;
-        _httpClientFactory = httpClientFactory;
         _context = context;
-        _catalogServiceUrl = configuration["CatalogService:BaseUrl"] ?? throw new ArgumentNullException("CatalogService:BaseUrl is not configured.");
+        _logger = logger;
     }
 
     [HttpPost("place")]
     public async Task<IActionResult> PlaceOrder([FromBody] OrderModel model)
     {
-        var httpClient = _httpClientFactory.CreateClient();
-        var response = await httpClient.GetAsync($"{_catalogServiceUrl}/api/catalog/check-stock?productId={model.ProductId}&quantity={model.Quantity}");
+        var db = _redis.GetDatabase();
+        var stockKey = $"product:stock:{model.ProductId}";
+        var stockValue = await db.StringGetAsync(stockKey);
 
-        if (!response.IsSuccessStatusCode)
+        if (!stockValue.HasValue || int.Parse(stockValue) < model.Quantity)
         {
+            _logger.LogWarning("Insufficient stock for ProductId: {ProductId}", model.ProductId);
             return BadRequest("Insufficient stock.");
         }
 

@@ -8,12 +8,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services
 builder.Services.AddControllers();
 builder.Services.AddSingleton<IConnectionMultiplexer>(
-    ConnectionMultiplexer.Connect(builder.Configuration["Redis:ConnectionString"]));
+    ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString("Redis")));
 
 builder.Services.AddDbContext<OrderDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddHostedService<OrderEventListener>();
+builder.Services.AddHostedService<StockUpdateListener>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddEndpointsApiExplorer();

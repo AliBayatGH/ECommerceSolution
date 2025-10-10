@@ -1,15 +1,20 @@
 ﻿using CatalogService.Data;
+using CatalogService.Models;
 using Microsoft.AspNetCore.Mvc;
+using StackExchange.Redis;
+using System.Text.Json;
 
 [ApiController]
 [Route("api/catalog")]
 public class CatalogController : ControllerBase
 {
     private readonly CatalogDbContext _context;
+    private readonly IConnectionMultiplexer _redis;
 
-    public CatalogController(CatalogDbContext context)
+    public CatalogController(CatalogDbContext context, IConnectionMultiplexer redis)
     {
         _context = context;
+        _redis = redis;
     }
 
     [HttpGet("check-stock")]
@@ -27,7 +32,10 @@ public class CatalogController : ControllerBase
     public async Task<IActionResult> RestockProduct([FromQuery] int productId, [FromQuery] int quantity)
     {
         var product = await _context.Products.FindAsync(productId);
-        if (product == null) return NotFound();
+        if (product == null)
+        {
+            return NotFound("Product not found.");
+        }
 
         product.Stock += quantity;
         if (product.Stock < 0)
@@ -36,6 +44,17 @@ public class CatalogController : ControllerBase
         }
 
         await _context.SaveChangesAsync();
+
+        // انتشار رویداد stock-updated
+        var subscriber = _redis.GetSubscriber();
+        var stockUpdate = new StockUpdateModel
+        {
+            ProductId = product.Id,
+            Stock = product.Stock,
+            Timestamp = DateTime.UtcNow
+        };
+        await subscriber.PublishAsync("stock-updated", JsonSerializer.Serialize(stockUpdate));
+
         return Ok();
     }
 }
