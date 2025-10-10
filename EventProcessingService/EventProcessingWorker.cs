@@ -37,11 +37,12 @@ public class EventProcessingWorker : BackgroundService
 
                 if (response.IsSuccessStatusCode)
                 {
-                    _logger.LogInformation("Successfully updated product inventory for ProductId: {ProductId}", order.ProductId);
+                    _logger.LogInformation("Successfully updated inventory for OrderId: {OrderId}", order.OrderId);
                 }
                 else
                 {
-                    _logger.LogError("Failed to update inventory. StatusCode: {StatusCode}", response.StatusCode);
+                    _logger.LogError("Failed to update inventory for OrderId: {OrderId}", order.OrderId);
+                    await subscriber.PublishAsync("inventory-update-failed", JsonSerializer.Serialize(order));
                 }
             }
             catch (Exception ex)
@@ -54,9 +55,10 @@ public class EventProcessingWorker : BackgroundService
         await Task.Delay(Timeout.Infinite, stoppingToken);
     }
 }
-
 public class OrderModel
 {
+    public string OrderId { get; set; }
     public int ProductId { get; set; }
     public int Quantity { get; set; }
+    public DateTime Timestamp { get; set; }
 }
