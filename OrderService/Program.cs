@@ -15,6 +15,7 @@ builder.Services.AddDbContext<OrderDbContext>(options =>
 
 builder.Services.AddHostedService<OrderEventListener>();
 builder.Services.AddHostedService<StockUpdateListener>();
+builder.Services.AddHostedService<OutboxProcessor>();
 builder.Services.AddHttpClient();
 
 builder.Services.AddEndpointsApiExplorer();

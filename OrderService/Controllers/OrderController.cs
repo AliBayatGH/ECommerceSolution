@@ -32,8 +32,6 @@ public class OrderController : ControllerBase
         try
         {
             // تلاش برای گرفتن قفل
-            // قفل توزیع‌شده: از SETNX (دستور StringSetAsync با When.NotExists) برای گرفتن قفل روی ProductId استفاده شده است
-            // مدیریت قفل: قفل با یک lockValue منحصربه‌فرد و TTL (10 ثانیه) تنظیم می‌شود تا از Deadlock جلوگیری شود.
             bool acquiredLock = await db.StringSetAsync(lockKey, lockValue, lockTimeout, When.NotExists);
             if (!acquiredLock)
             {
@@ -43,7 +41,7 @@ public class OrderController : ControllerBase
 
             // بررسی موجودی از کش Redis
             var stockKey = $"product:stock:{model.ProductId}";
-            var stockValue = await db.StringGetAsync(stockKey); //کاهش اتمیک موجودی: از StringDecrementAsync برای کاهش موجودی در کش استفاده شده تا عملیات اتمیک باشد.
+            var stockValue = await db.StringGetAsync(stockKey);
 
             if (!stockValue.HasValue || int.Parse(stockValue) < model.Quantity)
             {
@@ -75,14 +73,22 @@ public class OrderController : ControllerBase
                 Status = "Pending"
             };
             _context.Orders.Add(order);
+
+            // ذخیره رویداد در جدول Outbox
+            var outboxEvent = new Outbox
+            {
+                Id = Guid.NewGuid(),
+                EventType = "order-placed",
+                Payload = JsonSerializer.Serialize(model),
+                CreatedAt = DateTime.UtcNow,
+                IsProcessed = false
+            };
+            _context.Outbox.Add(outboxEvent);
+
+            // ذخیره هر دو (سفارش و رویداد) در یک تراکنش
             await _context.SaveChangesAsync();
 
-            // انتشار رویداد
-            var subscriber = _redis.GetSubscriber();
-            string message = JsonSerializer.Serialize(model);
-            await subscriber.PublishAsync("order-placed", message);
-
-            return Ok(new { model.OrderId, Message = "Order placed and event published." });
+            return Ok(new { model.OrderId, Message = "Order placed and event stored in outbox." });
         }
         catch (Exception ex)
         {
@@ -91,7 +97,7 @@ public class OrderController : ControllerBase
         }
         finally
         {
-            // آزاد کردن قفل (فقط اگر قفل متعلق به این درخواست باشد)
+            // آزاد کردن قفل
             if (await db.StringGetAsync(lockKey) == lockValue)
             {
                 await db.KeyDeleteAsync(lockKey);
