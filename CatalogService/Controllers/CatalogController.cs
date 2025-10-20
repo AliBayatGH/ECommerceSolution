@@ -1,11 +1,13 @@
 ﻿using CatalogService.Data;
 using CatalogService.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StackExchange.Redis;
 using System.Text.Json;
 
 [ApiController]
 [Route("api/catalog")]
+[Authorize(Roles = "Catalog.Process")]
 public class CatalogController : ControllerBase
 {
     private readonly CatalogDbContext _context;

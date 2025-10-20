@@ -14,6 +14,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		loadtest.js = loadtest.js
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AuthService", "AuthService\AuthService.csproj", "{3E3E62B6-170E-47B3-A1BE-FD5474DBAA2A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -32,6 +34,10 @@ Global
 		{EDE24EBB-8F83-4847-8652-C7BC58142BED}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{EDE24EBB-8F83-4847-8652-C7BC58142BED}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{EDE24EBB-8F83-4847-8652-C7BC58142BED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3E3E62B6-170E-47B3-A1BE-FD5474DBAA2A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3E3E62B6-170E-47B3-A1BE-FD5474DBAA2A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3E3E62B6-170E-47B3-A1BE-FD5474DBAA2A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3E3E62B6-170E-47B3-A1BE-FD5474DBAA2A}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

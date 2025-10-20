@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using OrderService.Data;
 using OrderService.Models;
 using StackExchange.Redis;
@@ -8,22 +9,35 @@ namespace OrderService.Controllers;
 
 [ApiController]
 [Route("api/orders")]
+[Authorize]
 public class OrderController : ControllerBase
 {
     private readonly IConnectionMultiplexer _redis;
     private readonly OrderDbContext _context; 
     private readonly ILogger<OrderController> _logger;
-
-    public OrderController(IConnectionMultiplexer redis, OrderDbContext context, ILogger<OrderController> logger)
+    private readonly IAuthorizationService _authorizationService;
+    public OrderController(IConnectionMultiplexer redis, OrderDbContext context, ILogger<OrderController> logger, IAuthorizationService authorizationService)
     {
         _redis = redis;
         _context = context;
         _logger = logger;
+        _authorizationService = authorizationService;
     }
 
     [HttpPost("place")]
     public async Task<IActionResult> PlaceOrder([FromBody] OrderModel model)
     {
+
+        var authResult = await _authorizationService.AuthorizeAsync(
+                        User,
+                        null,
+                        new AuthorizationPolicyBuilder()
+                            .RequireClaim("scope", "order.read")
+                            .Build());
+
+        if (!authResult.Succeeded)
+            return Forbid();
+
         var db = _redis.GetDatabase();
         var lockKey = $"lock:product:{model.ProductId}";
         var lockValue = Guid.NewGuid().ToString();
